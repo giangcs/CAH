@@ -11,25 +11,35 @@ import { Server, Socket } from 'socket.io';
 import { PrismaService } from 'src/prisma.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { JoinRoomDto } from './dto/join-room.dto';
+import { GameService } from 'src/services/game/game.service';
 
 @WebSocketGateway({ cors: true })
-export class ChatGateway
+export class GameGateway
   implements OnGatewayConnection, OnGatewayDisconnect
 {
   @WebSocketServer()
   server: Server;
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private gameService: GameService,
+  ) {
+    this.gameService.createRoom('ROOM001');
+  }
 
   handleConnection(client: Socket) {
     console.log('Client connected:', client.id);
   }
 
   handleDisconnect(client: Socket) {
-    console.log('Client disconnected:', client.id);
+    this.gameService.leaveRoom(client.id);
+
+    const room = this.gameService.getRoom('ROOM001');
+
+    this.server.to('ROOM001').emit('playersUpdated', room.players);
   }
 
-  @SubscribeMessage('sendMessage')
+  @SubscribeMessage('playCard')
   async handleMessage(
     @MessageBody() dto: CreateMessageDto,
     @ConnectedSocket() client: Socket,
@@ -51,16 +61,34 @@ export class ChatGateway
     console.log('Saved:', message);
 
     // this.server.to(dto.roomId).emit('message',message);
-    this.server.to('ROOM_001').emit('message', message);
+    this.server.to("ROOM001").emit("gameStarted");
 
     console.log('Emitted');
   }
   @SubscribeMessage('joinRoom')
   joinRoom(
+    @MessageBody() dto: any,
     @ConnectedSocket() client: Socket,
   ) {
-    client.join('ROOM_001');
+    if (!dto) return;
 
-    console.log(client.id, 'joined ROOM_001');
+    client.join(dto.roomId);
+
+    this.gameService.joinRoom(dto.roomId, {
+      socketId: client.id,
+      playerId: dto.playerId,
+      name: dto.name,
+    });
+
+    const room = this.gameService.getRoom(dto.roomId);
+
+    this.server.to(dto.roomId).emit('playersUpdated', room.players);
+  }
+  @SubscribeMessage("startGame")
+  startGame(@ConnectedSocket() client: Socket) {
+
+    console.log("Received startGame from", client.id);
+
+    this.gameService.startGame("ROOM001");
   }
 }

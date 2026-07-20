@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
-import { ChatGateway } from './gateways/chat.gateway';
+import { GameGateway } from './gateways/game.gateway';
 import { PrismaService } from './prisma.service';
+import { GameService } from './services/game/game.service';
 
 @Module({
   imports: [],
   controllers: [],
-  providers: [ChatGateway, PrismaService],
+  providers: [GameGateway, PrismaService, GameService],
 })
 export class AppModule {}

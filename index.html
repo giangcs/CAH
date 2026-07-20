@@ -9,18 +9,77 @@
 </head>
 
 <body>
-  <input id="userId" type="text" placeholder="User ID" />
-  <input id="message" type="text" placeholder="Message" />
-  <button onclick="sendMessage()">Send</button>
-  <ul id="messages"></ul>
+  <div id="login">
+    <input id="name" placeholder="Tên của bạn">
+    <button onclick="login()">Vào game</button>
+  </div>
+
+  <div id="game" style="display:none">
+    <h3>Players</h3>
+    <ul id="players"></ul>
+  </div>
+
+  <button onclick="startGame()">Start Game</button>
 
   <script>
     const socket = io('http://localhost:3001');
 
     socket.on('connect', () => {
-      console.log('Connected:', socket.id);
+      const playerId = localStorage.getItem('playerId');
+      const name = localStorage.getItem('playerName');
 
-      socket.emit('joinRoom');
+      if (playerId && name) {
+        socket.emit('joinRoom', {
+          roomId: 'ROOM001',
+          playerId,
+          name,
+        });
+
+        document.getElementById('login').style.display = 'none';
+        document.getElementById('game').style.display = 'block';
+      }
+    });
+    function login() {
+      const name = document.getElementById('name').value;
+
+      // Tạo playerId cố định nếu chưa có
+      let playerId = localStorage.getItem('playerId');
+
+      if (!playerId) {
+        playerId = crypto.randomUUID();
+        localStorage.setItem('playerId', playerId);
+      }
+
+      localStorage.setItem('playerName', name);
+
+      socket.emit("joinRoom", {
+        roomId: "ROOM001",
+        playerId: localStorage.getItem("playerId"),
+        name: localStorage.getItem("playerName")
+      });
+
+      document.getElementById('login').style.display = 'none';
+      document.getElementById('game').style.display = 'block';
+    }
+    socket.on('playersUpdated', (players) => {
+
+      const ul = document.getElementById("players");
+
+      ul.innerHTML = "";
+
+      players.forEach(player => {
+
+        const li = document.createElement("li");
+
+        li.innerText = player.name;
+
+        ul.appendChild(li);
+
+      });
+
+    });
+    socket.on("gameStarted", () => {
+      console.log("Game Started");
     });
     socket.on('message', (message) => {
       console.log('Received message:', message);
@@ -33,16 +92,9 @@
       messages.appendChild(li);
     });
 
-    function sendMessage() {
-      const userId = Number(document.getElementById('userId').value);
-      const content = document.getElementById('message').value;
-
-      socket.emit('sendMessage', {
-        userId,
-        content,
-      });
-
-      document.getElementById('message').value = '';
+    function startGame() {
+      console.log("Start button clicked");
+      socket.emit("startGame");
     }
   </script>
 </body>

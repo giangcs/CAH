@@ -1,0 +1,22 @@
+export const WHITE_CARDS = [
+  "Pizza",
+  "Coffee",
+  "Linux",
+  "Docker",
+  "Terraform",
+  "AWS",
+  "Kubernetes",
+  "NestJS",
+  "ChatGPT",
+  "PHP",
+  "Java",
+  "React",
+  "TypeScript",
+  "Chocolate",
+  "Homework",
+  "Sleep",
+  "Money",
+  "Cat",
+  "Dog",
+  "Beer"
+];

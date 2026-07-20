@@ -16,21 +16,47 @@ model User {
   messages  Message[]
 }
 
-model Room {
-  id         String    @id
-  createdAt  DateTime  @default(now())
+model Room{
 
-  messages   Message[]
-}
+  id String @id
 
-model Message {
-  id        Int      @id @default(autoincrement())
-  content   String
+  status RoomStatus
+
   createdAt DateTime @default(now())
 
-  userId    Int
-  roomId    String
+  players Player[]
 
-  user User @relation(fields: [userId], references: [id])
-  room Room @relation(fields: [roomId], references: [id])
+}
+
+model Player{
+
+  id Int @id @default(autoincrement())
+
+  roomId String
+
+  userId Int
+
+  score Int @default(0)
+
+  room Room @relation(fields:[roomId],references:[id])
+
+  user User @relation(fields:[userId],references:[id])
+
+}
+
+model WhiteCard{
+
+  id Int @id @default(autoincrement())
+
+  text String
+
+}
+
+model BlackCard{
+
+  id Int @id @default(autoincrement())
+
+  text String
+
+  pick Int
 }
